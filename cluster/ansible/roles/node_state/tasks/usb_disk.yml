@@ -30,8 +30,8 @@
   ansible.builtin.lineinfile:
     path: /etc/fstab
     backrefs: true
-    regexp: '^(\S+)\s+/mnt/usb\s+\S+\s+(\S+)(\s+\d+)*\s*$'
-    line: '\1 /mnt/usb ext4 \2 0 2'
+    regexp: "^(\\S+)\\s+/mnt/usb\\s+\\S+\\s+(\\S+)(\\s+\\d+)*\\s*$"
+    line: "\\1 /mnt/usb ext4 \\2 0 2"
   register: node_state_usb_fstab
   when: node_state_usb_is_ext | bool
 
