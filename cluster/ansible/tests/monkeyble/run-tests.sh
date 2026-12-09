@@ -154,6 +154,21 @@ run_scenario_expecting "usb_disk_ext4_noop" \
   "TASK \[node_state : Read the USB data disk's filesystem features\]" \
   "-e" "ansible_architecture=aarch64"
 
+# ── Scenario 0d: node_state disables UAS for the data disk's bridge ──────────
+run_scenario_expecting "usb_disk_uas_added" \
+  "${SCRIPT_DIR}/test-node-state-usb-disk.yaml" \
+  "${SCRIPT_DIR}/test_usb_disk_uas_added.yml" \
+  "TASK \[node_state : ARM — disable UAS for the USB data disk's adapter\]" \
+  "-e" "ansible_architecture=aarch64"
+
+# ── Scenario 0e: another device's usb-storage quirk → refuse, edit nothing ───
+run_scenario_expecting "usb_disk_uas_conflict" \
+  "${SCRIPT_DIR}/test-node-state-usb-disk.yaml" \
+  "${SCRIPT_DIR}/test_usb_disk_uas_conflict.yml" \
+  "already sets usb-storage\.quirks= without 0bda:9201:u" \
+  "!TASK \[node_state : ARM — disable UAS" \
+  "-e" "ansible_architecture=aarch64"
+
 # ── Scenario 1: health check fails, rebuild succeeds → WARNING sent ──────────
 rm -f "${STATE_DIR}/rolling-upgrade-failed"
 run_scenario_expecting "agent_rescue_success" \
