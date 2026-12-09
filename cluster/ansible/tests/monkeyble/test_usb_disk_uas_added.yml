@@ -1,0 +1,85 @@
+---
+# Scenario: the data disk sits behind a UAS bridge and cmdline.txt has no quirk for it.
+# Expected: usb-storage.quirks=<vid>:<pid>:u is appended and a reboot is flagged.
+monkeyble_scenarios:
+  usb_disk_uas_added:
+    tasks_to_test:
+      - task: "Read the USB data disk's device and filesystem type"
+        mock:
+          config:
+            hpe.monkeyble.monkeyble_module:
+              consider_changed: false
+              result_dict:
+                stdout: "/dev/sda1 ext4"
+                rc: 0
+
+      - task: "Read the USB data disk's filesystem features"
+        mock:
+          config:
+            hpe.monkeyble.monkeyble_module:
+              consider_changed: false
+              result_dict:
+                stdout: "Filesystem features:      has_journal ext_attr resize_inode dir_index filetype extent"
+                rc: 0
+
+      - task: "Add a journal to the USB data disk"
+        should_be_skipped: true
+
+      - task: "Mount the USB data disk as ext4 with fsck at boot"
+        mock:
+          config:
+            hpe.monkeyble.monkeyble_module:
+              consider_changed: false
+              result_dict:
+                changed: false
+
+      - task: "ARM — repair filesystems at boot without prompting"
+        mock:
+          config:
+            hpe.monkeyble.monkeyble_module:
+              consider_changed: false
+              result_dict:
+                changed: false
+
+      - task: "Read the USB data disk's udev properties"
+        mock:
+          config:
+            hpe.monkeyble.monkeyble_module:
+              consider_changed: false
+              result_dict:
+                stdout: "DEVNAME=/dev/sda1\nID_BUS=usb\nID_USB_VENDOR_ID=0bda\nID_USB_MODEL_ID=9201\nID_USB_DRIVER=uas"
+                rc: 0
+
+      - task: "ARM — read the kernel cmdline"
+        mock:
+          config:
+            hpe.monkeyble.monkeyble_module:
+              consider_changed: false
+              result_dict:
+                content: "Y29uc29sZT1zZXJpYWwwLDExNTIwMCByb290PVBBUlRVVUlEPTEtMDIgcm9vdHdhaXQgZnNjay5yZXBhaXI9eWVz"
+                encoding: base64
+
+      - task: "ARM — refuse to replace another usb-storage quirk"
+        should_be_skipped: true
+
+      - task: "ARM — disable UAS for the USB data disk's adapter"
+        should_be_skipped: false
+        test_input:
+          - assert_equal:
+              arg_name: line
+              expected: "\\1 usb-storage.quirks=0bda:9201:u"
+        mock:
+          config:
+            hpe.monkeyble.monkeyble_module:
+              consider_changed: true
+              result_dict:
+                changed: true
+
+      - task: "Flag reboot required for USB data disk changes"
+        should_be_skipped: false
+        mock:
+          config:
+            hpe.monkeyble.monkeyble_module:
+              consider_changed: true
+              result_dict:
+                changed: true

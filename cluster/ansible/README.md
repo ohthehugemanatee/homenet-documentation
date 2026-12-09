@@ -75,6 +75,7 @@ ansible-playbook -i inventory.yaml --ask-vault-pass \
 | NTP | `/etc/systemd/timesyncd.conf` |
 | Security updates | `/etc/apt/apt.conf.d/50unattended-upgrades` |
 | USB data disk journal, fstab `ext4` with fsck pass 2, ARM `fsck.repair=yes` (offload nodes; flags a reboot on change) | `tune2fs`, `/etc/fstab`, `/boot/firmware/cmdline.txt` |
+| ARM `usb-storage.quirks=<vid>:<pid>:u` for the USB data disk's bridge (offload nodes; fails if another quirk list is set) | `/boot/firmware/cmdline.txt` |
 | Swap disabled | `fstab` + `swapoff`, unless `node_state_zram_enabled` keeps a zram device |
 | Journald volatile | `/etc/systemd/journald.conf` |
 | Multipath blacklist | `/etc/multipath.conf` |

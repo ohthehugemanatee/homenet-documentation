@@ -46,6 +46,56 @@
     - node_state_usb_is_ext | bool
     - ansible_architecture == "aarch64"
 
+# The uas driver drops the link on the masters' USB bridges; usb-storage does not.
+- name: Read the USB data disk's udev properties
+  ansible.builtin.command: udevadm info --query=property --name={{ node_state_usb_dev }}
+  register: node_state_usb_udev
+  changed_when: false
+  failed_when: false
+  when: ansible_architecture == "aarch64"
+
+- name: Set the USB data disk's UAS quirk
+  ansible.builtin.set_fact:
+    node_state_usb_props: "{{ props }}"
+    node_state_usb_quirk: >-
+      {{ props.ID_USB_VENDOR_ID | default(props.ID_VENDOR_ID | default('')) }}:{{
+         props.ID_USB_MODEL_ID | default(props.ID_MODEL_ID | default('')) }}:u
+  vars:
+    props: "{{ dict(node_state_usb_udev.stdout.splitlines() | select('search', '=') | map('split', '=', 1)) }}"
+  when: ansible_architecture == "aarch64"
+
+- name: ARM — read the kernel cmdline
+  ansible.builtin.slurp:
+    src: /boot/firmware/cmdline.txt
+  register: node_state_cmdline
+  when:
+    - ansible_architecture == "aarch64"
+    - node_state_usb_props.ID_BUS | default('') == 'usb'
+
+- name: ARM — refuse to replace another usb-storage quirk
+  ansible.builtin.fail:
+    msg: >-
+      /boot/firmware/cmdline.txt already sets usb-storage.quirks= without {{ node_state_usb_quirk }}.
+      Add {{ node_state_usb_quirk }} to that comma-separated list by hand and reboot.
+  when:
+    - ansible_architecture == "aarch64"
+    - node_state_usb_props.ID_BUS | default('') == 'usb'
+    - "'usb-storage.quirks=' in cmdline"
+    - node_state_usb_quirk not in cmdline
+  vars:
+    cmdline: "{{ node_state_cmdline.content | b64decode }}"
+
+- name: ARM — disable UAS for the USB data disk's adapter
+  ansible.builtin.lineinfile:
+    path: /boot/firmware/cmdline.txt
+    backrefs: true
+    regexp: "^((?!.*usb-storage\\.quirks=).*)$"
+    line: "\\1 usb-storage.quirks={{ node_state_usb_quirk }}"
+  register: node_state_usb_uas
+  when:
+    - ansible_architecture == "aarch64"
+    - node_state_usb_props.ID_BUS | default('') == 'usb'
+
 - name: Flag reboot required for USB data disk changes
   ansible.builtin.file:
     path: /var/run/reboot-required
@@ -54,4 +104,5 @@
   when: >-
     (node_state_usb_journal.changed | default(false)) or
     (node_state_usb_fstab.changed | default(false)) or
-    (node_state_usb_fsck_repair.changed | default(false))
+    (node_state_usb_fsck_repair.changed | default(false)) or
+    (node_state_usb_uas.changed | default(false))

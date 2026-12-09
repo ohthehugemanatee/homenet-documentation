@@ -1,6 +1,7 @@
 ---
-# Scenario: /mnt/usb is already journalled and fstab and cmdline.txt are current.
-# Expected: no tune2fs and no reboot flag.
+# Scenario: /mnt/usb is already journalled, and fstab and cmdline.txt (including the
+# adapter's UAS quirk) are current.
+# Expected: no tune2fs, no cmdline edit and no reboot flag.
 monkeyble_scenarios:
   usb_disk_ext4_noop:
     tasks_to_test:
@@ -34,6 +35,35 @@ monkeyble_scenarios:
                 changed: false
 
       - task: "ARM — repair filesystems at boot without prompting"
+        mock:
+          config:
+            hpe.monkeyble.monkeyble_module:
+              consider_changed: false
+              result_dict:
+                changed: false
+
+      - task: "Read the USB data disk's udev properties"
+        mock:
+          config:
+            hpe.monkeyble.monkeyble_module:
+              consider_changed: false
+              result_dict:
+                stdout: "DEVNAME=/dev/sda1\nID_BUS=usb\nID_USB_VENDOR_ID=0bda\nID_USB_MODEL_ID=9201\nID_USB_DRIVER=uas"
+                rc: 0
+
+      - task: "ARM — read the kernel cmdline"
+        mock:
+          config:
+            hpe.monkeyble.monkeyble_module:
+              consider_changed: false
+              result_dict:
+                content: "Y29uc29sZT1zZXJpYWwwLDExNTIwMCByb290PVBBUlRVVUlEPTEtMDIgcm9vdHdhaXQgZnNjay5yZXBhaXI9eWVzIHVzYi1zdG9yYWdlLnF1aXJrcz0wYmRhOjkyMDE6dQ=="
+                encoding: base64
+
+      - task: "ARM — refuse to replace another usb-storage quirk"
+        should_be_skipped: true
+
+      - task: "ARM — disable UAS for the USB data disk's adapter"
         mock:
           config:
             hpe.monkeyble.monkeyble_module:
