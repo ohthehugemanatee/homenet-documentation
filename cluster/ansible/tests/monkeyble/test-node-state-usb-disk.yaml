@@ -1,0 +1,10 @@
+---
+# node_state's USB data disk tasks on their own: the full role needs a real node.
+- name: Converge the USB data disk
+  hosts: multimasters
+  gather_facts: false
+  tasks:
+    - name: Apply the node_state USB data disk tasks
+      ansible.builtin.include_role:
+        name: node_state
+        tasks_from: usb_disk.yml

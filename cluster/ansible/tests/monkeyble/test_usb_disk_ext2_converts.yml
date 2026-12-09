@@ -1,0 +1,68 @@
+---
+# Scenario: /mnt/usb is unjournalled ext2 on an aarch64 master.
+# Expected: a journal is added, fstab and cmdline.txt are rewritten, and a reboot
+# is flagged so rolling-upgrade drains the node before fsck runs at boot.
+monkeyble_scenarios:
+  usb_disk_ext2_converts:
+    tasks_to_test:
+      - task: "Read the USB data disk's device and filesystem type"
+        mock:
+          config:
+            hpe.monkeyble.monkeyble_module:
+              consider_changed: false
+              result_dict:
+                stdout: "/dev/sda1 ext2"
+                rc: 0
+
+      - task: "Read the USB data disk's filesystem features"
+        mock:
+          config:
+            hpe.monkeyble.monkeyble_module:
+              consider_changed: false
+              result_dict:
+                stdout: "Filesystem features:      ext_attr resize_inode dir_index filetype sparse_super large_file"
+                rc: 0
+
+      - task: "Add a journal to the USB data disk"
+        should_be_skipped: false
+        test_input:
+          - assert_equal:
+              arg_name: _raw_params
+              expected: "tune2fs -O has_journal /dev/sda1"
+        mock:
+          config:
+            hpe.monkeyble.monkeyble_module:
+              consider_changed: true
+              result_dict:
+                rc: 0
+
+      - task: "Mount the USB data disk as ext4 with fsck at boot"
+        should_be_skipped: false
+        mock:
+          config:
+            hpe.monkeyble.monkeyble_module:
+              consider_changed: true
+              result_dict:
+                changed: true
+
+      - task: "ARM — repair filesystems at boot without prompting"
+        should_be_skipped: false
+        test_input:
+          - assert_equal:
+              arg_name: line
+              expected: "\\1 fsck.repair=yes"
+        mock:
+          config:
+            hpe.monkeyble.monkeyble_module:
+              consider_changed: true
+              result_dict:
+                changed: true
+
+      - task: "Flag reboot required for USB data disk changes"
+        should_be_skipped: false
+        mock:
+          config:
+            hpe.monkeyble.monkeyble_module:
+              consider_changed: true
+              result_dict:
+                changed: true

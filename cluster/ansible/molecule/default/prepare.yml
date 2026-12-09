@@ -12,16 +12,21 @@
       ansible.builtin.pause:
         seconds: 20
 
-# Stand in for the real USB data disk so the SD-offload symlink tasks (which
-# only act when /mnt/usb is a mountpoint) are actually exercised under test.
-- name: Provide a mounted /mnt/usb for the SD-offload path
+# Stand in for the real USB data disk with an unjournalled ext2 loop image, as the
+# masters had, so the SD-offload symlinks and the journal conversion both run.
+- name: Provide a mounted ext2 /mnt/usb for the SD-offload path
   hosts: node-state-master-test
   gather_facts: false
   tasks:
-    - name: Mount a tmpfs at /mnt/usb
+    - name: Create an ext2 image for /mnt/usb
+      ansible.builtin.command: mkfs.ext2 -q /var/tmp/usb.img 64M
+      args:
+        creates: /var/tmp/usb.img
+
+    - name: Mount the ext2 image at /mnt/usb
       ansible.posix.mount:
         path: /mnt/usb
-        src: tmpfs
-        fstype: tmpfs
-        opts: nodev,nosuid
+        src: /var/tmp/usb.img
+        fstype: ext2
+        opts: loop,noatime
         state: mounted

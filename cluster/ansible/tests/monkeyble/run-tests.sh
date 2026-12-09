@@ -139,6 +139,21 @@ run_scenario_expecting "k3s_agent_fstype_detection" \
   "-e" "usb_disk=/dev/sda1" \
   "--limit" "agents"
 
+# ── Scenario 0b: node_state journals an ext2 USB data disk and flags a reboot ──
+run_scenario_expecting "usb_disk_ext2_converts" \
+  "${SCRIPT_DIR}/test-node-state-usb-disk.yaml" \
+  "${SCRIPT_DIR}/test_usb_disk_ext2_converts.yml" \
+  "TASK \[node_state : Add a journal to the USB data disk\]" \
+  "TASK \[node_state : Flag reboot required for USB data disk changes\]" \
+  "-e" "ansible_architecture=aarch64"
+
+# ── Scenario 0c: node_state leaves a journalled USB data disk alone ──────────
+run_scenario_expecting "usb_disk_ext4_noop" \
+  "${SCRIPT_DIR}/test-node-state-usb-disk.yaml" \
+  "${SCRIPT_DIR}/test_usb_disk_ext4_noop.yml" \
+  "TASK \[node_state : Read the USB data disk's filesystem features\]" \
+  "-e" "ansible_architecture=aarch64"
+
 # ── Scenario 1: health check fails, rebuild succeeds → WARNING sent ──────────
 rm -f "${STATE_DIR}/rolling-upgrade-failed"
 run_scenario_expecting "agent_rescue_success" \
