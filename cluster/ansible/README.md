@@ -74,6 +74,7 @@ ansible-playbook -i inventory.yaml --ask-vault-pass \
 | ARM cgroup cmdline | `/boot/firmware/cmdline.txt` |
 | NTP | `/etc/systemd/timesyncd.conf` |
 | Security updates | `/etc/apt/apt.conf.d/50unattended-upgrades` |
+| USB data disk journal, fstab `ext4` with fsck pass 2, ARM `fsck.repair=yes` (offload nodes; flags a reboot on change) | `tune2fs`, `/etc/fstab`, `/boot/firmware/cmdline.txt` |
 | Swap disabled | `fstab` + `swapoff`, unless `node_state_zram_enabled` keeps a zram device |
 | Journald volatile | `/etc/systemd/journald.conf` |
 | Multipath blacklist | `/etc/multipath.conf` |

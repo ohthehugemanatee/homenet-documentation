@@ -1,0 +1,45 @@
+---
+# Scenario: /mnt/usb is already journalled and fstab and cmdline.txt are current.
+# Expected: no tune2fs and no reboot flag.
+monkeyble_scenarios:
+  usb_disk_ext4_noop:
+    tasks_to_test:
+      - task: "Read the USB data disk's device and filesystem type"
+        mock:
+          config:
+            hpe.monkeyble.monkeyble_module:
+              consider_changed: false
+              result_dict:
+                stdout: "/dev/sda1 ext4"
+                rc: 0
+
+      - task: "Read the USB data disk's filesystem features"
+        mock:
+          config:
+            hpe.monkeyble.monkeyble_module:
+              consider_changed: false
+              result_dict:
+                stdout: "Filesystem features:      has_journal ext_attr resize_inode dir_index filetype extent"
+                rc: 0
+
+      - task: "Add a journal to the USB data disk"
+        should_be_skipped: true
+
+      - task: "Mount the USB data disk as ext4 with fsck at boot"
+        mock:
+          config:
+            hpe.monkeyble.monkeyble_module:
+              consider_changed: false
+              result_dict:
+                changed: false
+
+      - task: "ARM — repair filesystems at boot without prompting"
+        mock:
+          config:
+            hpe.monkeyble.monkeyble_module:
+              consider_changed: false
+              result_dict:
+                changed: false
+
+      - task: "Flag reboot required for USB data disk changes"
+        should_be_skipped: true

@@ -1,0 +1,57 @@
+---
+# An unjournalled ext2 data disk is corrupted by every hard stop. Adding a journal
+# works online; the reboot flag hands the boot-time fsck to rolling-upgrade.
+
+- name: Read the USB data disk's device and filesystem type
+  ansible.builtin.command: findmnt -no SOURCE,FSTYPE /mnt/usb
+  register: node_state_usb_fs
+  changed_when: false
+
+- name: Set the USB data disk facts
+  ansible.builtin.set_fact:
+    node_state_usb_dev: "{{ node_state_usb_fs.stdout.split()[0] }}"
+    node_state_usb_is_ext: "{{ node_state_usb_fs.stdout.split()[1] in ['ext2', 'ext3', 'ext4'] }}"
+
+- name: Read the USB data disk's filesystem features
+  ansible.builtin.command: tune2fs -l {{ node_state_usb_dev }}
+  register: node_state_usb_features
+  changed_when: false
+  when: node_state_usb_is_ext | bool
+
+- name: Add a journal to the USB data disk
+  ansible.builtin.command: tune2fs -O has_journal {{ node_state_usb_dev }}
+  register: node_state_usb_journal
+  changed_when: true
+  when:
+    - node_state_usb_is_ext | bool
+    - "'has_journal' not in node_state_usb_features.stdout"
+
+- name: Mount the USB data disk as ext4 with fsck at boot
+  ansible.builtin.lineinfile:
+    path: /etc/fstab
+    backrefs: true
+    regexp: '^(\S+)\s+/mnt/usb\s+\S+\s+(\S+)(\s+\d+)*\s*$'
+    line: '\1 /mnt/usb ext4 \2 0 2'
+  register: node_state_usb_fstab
+  when: node_state_usb_is_ext | bool
+
+- name: ARM — repair filesystems at boot without prompting
+  ansible.builtin.lineinfile:
+    path: /boot/firmware/cmdline.txt
+    backrefs: true
+    regexp: "^((?!.*fsck\\.repair=).*)$"
+    line: "\\1 fsck.repair=yes"
+  register: node_state_usb_fsck_repair
+  when:
+    - node_state_usb_is_ext | bool
+    - ansible_architecture == "aarch64"
+
+- name: Flag reboot required for USB data disk changes
+  ansible.builtin.file:
+    path: /var/run/reboot-required
+    state: touch
+    mode: "0644"
+  when: >-
+    (node_state_usb_journal.changed | default(false)) or
+    (node_state_usb_fstab.changed | default(false)) or
+    (node_state_usb_fsck_repair.changed | default(false))
