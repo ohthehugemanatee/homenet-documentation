@@ -296,6 +296,12 @@
   failed_when: false
   when: node_state_usb_offload_enabled | bool
 
+- name: Converge the USB data disk
+  ansible.builtin.include_tasks: usb_disk.yml
+  when:
+    - node_state_usb_offload_enabled | bool
+    - (node_state_usb_mp.rc | default(1)) == 0
+
 - name: Ensure parent directories exist for USB offload targets
   ansible.builtin.file:
     path: "{{ item.dest | dirname }}"
