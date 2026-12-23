@@ -28,7 +28,7 @@ spec:
             claimName: app-configs
       containers:
       - name: mariadb
-        image: linuxserver/mariadb:10.6.13
+        image: linuxserver/mariadb:11.8.10-r0-ls245
         resources:
           requests:
             memory: "2Gi"
