@@ -75,7 +75,11 @@ than from Semaphore's notifications, with credentials read from
 `/etc/ansible/pushover.env`. The playbook reads no vault secrets at all; the reason is
 in its contract in `cluster/ansible/CLAUDE.md`.
 
-### rolling-upgrade.yaml — manual via Semaphore
+### rolling-upgrade.yaml — Semaphore weekly schedule
+
+Scheduled as a Semaphore task template weekly on Monday mornings, after node-state's
+Sunday 02:00 run. Any node that node-state flagged with `/var/run/reboot-required`
+is cordoned, drained, upgraded and rebooted in that run, one node at a time.
 
 Run order: agents → multimasters → masters. Always pass `-e strict_mode=true` for
 scheduled or Semaphore runs. Semaphore command:

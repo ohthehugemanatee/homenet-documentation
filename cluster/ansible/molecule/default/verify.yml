@@ -319,6 +319,39 @@
         label: "{{ item.item }} -> {{ item.stat.lnk_target | default('?') }}"
       when: node_state_usb_offload_enabled | default(false) | bool
 
+    # ── USB data disk: journal, fstab and boot-time fsck ──────────────────────
+
+    - name: Read the /mnt/usb filesystem features
+      ansible.builtin.shell: set -o pipefail && tune2fs -l "$(findmnt -no SOURCE /mnt/usb)" | grep '^Filesystem features:'
+      args:
+        executable: /bin/bash
+      register: usb_fs_features
+      changed_when: false
+      when: node_state_usb_offload_enabled | default(false) | bool
+
+    - name: Read the /mnt/usb fstab entry
+      ansible.builtin.command: findmnt --fstab -no FSTYPE,PASSNO /mnt/usb
+      register: usb_fstab_entry
+      changed_when: false
+      when: node_state_usb_offload_enabled | default(false) | bool
+
+    - name: Stat the reboot-required flag
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: usb_reboot_flag
+      when: node_state_usb_offload_enabled | default(false) | bool
+
+    - name: Assert the USB data disk is journalled, mounted ext4 and fscked at boot
+      ansible.builtin.assert:
+        that:
+          - "'has_journal' in usb_fs_features.stdout"
+          - usb_fstab_entry.stdout.split() == ['ext4', '2']
+          - usb_reboot_flag.stat.exists
+        fail_msg: >-
+          features={{ usb_fs_features.stdout }} fstab={{ usb_fstab_entry.stdout }}
+          reboot-required={{ usb_reboot_flag.stat.exists }}
+      when: node_state_usb_offload_enabled | default(false) | bool
+
     # ── kube_vip role (master path; no-op on agents) ──────────────────────────
 
     - name: Stat kube-vip auto-deploy manifest
