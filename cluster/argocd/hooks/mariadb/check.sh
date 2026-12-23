@@ -6,9 +6,9 @@ out=$(mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -h127.0.0.1 -N \
   echo 'mariadb does not answer a query'
   exit 1
 }
-if ! out=$(mysqlcheck --all-databases --fast --silent \
+if ! out=$(mariadb-check --all-databases --fast --silent \
   -uroot -p"$MYSQL_ROOT_PASSWORD" -h127.0.0.1 2>&1) || [ -n "$out" ]; then
   echo "$out"
-  echo 'mysqlcheck reported problems'
+  echo 'mariadb-check reported problems'
   exit 1
 fi
