@@ -1,4 +1,4 @@
-# Renders the E1002 panel image from StarLoom. Source: ohthehugemanatee/StarLoom-eink.
+# Renders the E1002 panel image from Home Assistant's star totals. Source: ohthehugemanatee/StarLoom-eink.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -25,25 +25,35 @@ spec:
         - name: starloom-eink
           # Published by the StarLoom-eink CI on every push to main; the
           # ghcr package must be public.
-          image: ghcr.io/ohthehugemanatee/starloom-eink:sha-ca88ded
+          image: ghcr.io/ohthehugemanatee/starloom-eink:sha-afeec6e
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
               containerPort: 8080
           env:
-            - name: STARLOOM_URL
-              value: http://starloom.default.svc.cluster.local:8080
             - name: TZ
               value: Europe/Berlin
-            - name: STARLOOM_API_KEY
+            # CHANGEME: Secret created out-of-band, never committed. The token
+            # belongs to a read-only Home Assistant user:
+            #   kubectl create secret generic starloom-eink-homeassistant \
+            #     --from-literal=url=http://<home-assistant>:8123 \
+            #     --from-literal=token=<long-lived-token> \
+            #     --from-literal=children=<Name,Name,Name> -n default
+            - name: HOMEASSISTANT_URL
               valueFrom:
                 secretKeyRef:
-                  # CHANGEME: created out-of-band, never committed. Use a
-                  # read-only StarLoom API key:
-                  #   kubectl create secret generic starloom-eink-credentials \
-                  #     --from-literal=api-key=<read-only-api-key> -n default
-                  name: starloom-eink-credentials
-                  key: api-key
+                  name: starloom-eink-homeassistant
+                  key: url
+            - name: HOMEASSISTANT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: starloom-eink-homeassistant
+                  key: token
+            - name: CHILDREN
+              valueFrom:
+                secretKeyRef:
+                  name: starloom-eink-homeassistant
+                  key: children
           volumeMounts:
             - name: tmp
               mountPath: /tmp
